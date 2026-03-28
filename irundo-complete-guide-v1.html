@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Irundo · Check-in Guide Builder</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,600;0,700;1,300&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --blue:#365E78;--blue-d:#264558;--blue-l:#edf3f6;--blue-m:#b8cdd8;
+  --white:#fff;--off:#f9fafb;--txt:#111827;--muted:#6b7280;
+  --faint:#d1d5db;--border:#e5e7eb;--red:#dc2626;
+  --radius:4px;--shadow:0 1px 2px rgba(0,0,0,.06),0 4px 20px rgba(0,0,0,.05);
+}
+html{font-size:15px}
+body{font-family:'IBM Plex Sans',sans-serif;color:var(--txt);background:#f3f4f6;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:32px 16px}
+.card{background:var(--white);border-radius:8px;overflow:hidden;width:100%;max-width:740px;box-shadow:var(--shadow);border:1px solid var(--border)}
+
+/* TOPBAR */
+.topbar{background:var(--white);border-bottom:1px solid var(--border);padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:60px}
+.topbar-logo{display:flex;align-items:center;gap:12px}
+.t-name{font-size:15px;font-weight:700;letter-spacing:.2em;color:var(--blue)}
+.t-tag{font-size:9px;font-weight:300;letter-spacing:.1em;color:var(--muted);font-style:italic;margin-top:2px}
+.topbar-badge{font-size:10px;font-weight:600;color:var(--blue);background:var(--blue-l);padding:4px 12px;border-radius:20px;letter-spacing:.06em}
+
+/* MAIN TABS (Forma / Preview) */
+.main-tabs{display:flex;border-bottom:1px solid var(--border)}
+.main-tab{flex:1;padding:13px;font-size:11px;font-family:'IBM Plex Sans',sans-serif;font-weight:700;letter-spacing:.1em;text-transform:uppercase;border:none;background:none;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;transition:all .18s}
+.main-tab.on{color:var(--blue);border-bottom-color:var(--blue)}
+.main-pnl{display:none}.main-pnl.on{display:block}
+
+/* SECTION NAV (within form) */
+.sec-nav{display:flex;background:var(--off);border-bottom:1px solid var(--border);overflow-x:auto}
+.sec-btn{padding:11px 18px;font-size:11px;font-family:'IBM Plex Sans',sans-serif;font-weight:600;letter-spacing:.07em;text-transform:uppercase;border:none;background:none;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;white-space:nowrap;transition:all .18s;display:flex;align-items:center;gap:6px}
+.sec-btn.on{color:var(--blue);border-bottom-color:var(--blue);background:var(--white)}
+.sec-btn-dot{width:6px;height:6px;border-radius:50%;background:var(--faint)}
+.sec-btn.on .sec-btn-dot{background:var(--blue)}
+.sec-btn.filled .sec-btn-dot{background:#16a34a}
+.sec{display:none;padding:28px 24px}.sec.on{display:block}
+
+/* SHARED FORM STYLES */
+.ft{font-size:10px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--blue);margin-bottom:18px;padding-bottom:10px;border-bottom:1px solid var(--border);display:flex;align-items:baseline;gap:10px}
+.ft-sub{font-size:9px;font-weight:400;color:var(--muted);text-transform:none;letter-spacing:.02em;font-style:italic}
+.mt{margin-top:28px}
+.fl{font-size:12px;color:var(--muted);margin-bottom:5px;display:block}
+.fl s{color:var(--red);font-style:normal}
+.ff{margin-bottom:14px}
+.fr{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fr3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+input[type=text],input[type=time],input[type=url],input[type=number],textarea,select{
+  width:100%;padding:9px 12px;font-size:13px;font-family:'IBM Plex Sans',sans-serif;
+  border:1px solid var(--border);border-radius:var(--radius);
+  background:var(--white);color:var(--txt);transition:all .15s}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(54,94,120,.08)}
+input::placeholder,textarea::placeholder{color:var(--faint);font-style:italic}
+textarea{resize:vertical;line-height:1.65}
+.hint{font-size:11px;color:var(--muted);font-weight:300;margin-top:4px;font-style:italic;line-height:1.5}
+.notice{background:var(--blue-l);border-left:3px solid var(--blue);padding:10px 14px;font-size:12px;color:var(--blue-d);font-weight:300;margin-bottom:16px;border-radius:0 var(--radius) var(--radius) 0;line-height:1.6}
+.notice strong{font-weight:600}
+.notice-warn{background:#fefce8;border-left:3px solid #ca8a04;padding:10px 14px;font-size:12px;color:#854d0e;font-weight:300;margin-bottom:16px;border-radius:0 var(--radius) var(--radius) 0;line-height:1.6}
+
+/* ── ENTRY BUILDER ── */
+.add-point-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+.add-point-btn{display:flex;align-items:center;gap:6px;padding:7px 13px;border:1.5px dashed var(--blue-m);border-radius:20px;background:none;color:var(--blue);font-size:12px;font-family:'IBM Plex Sans',sans-serif;font-weight:600;cursor:pointer;transition:all .15s;white-space:nowrap}
+.add-point-btn:hover{background:var(--blue-l);border-color:var(--blue)}
+.add-point-btn svg{width:13px;height:13px;stroke:var(--blue);fill:none;stroke-width:2}
+
+.entry-point{background:var(--white);border:1.5px solid var(--border);border-radius:8px;margin-bottom:12px;overflow:hidden;transition:box-shadow .15s}
+.entry-point.dragging{opacity:.5;box-shadow:0 8px 24px rgba(54,94,120,.18)}
+.entry-point.drag-over{border-color:var(--blue);border-style:dashed}
+.ep-header{display:flex;align-items:center;background:var(--off);border-bottom:1px solid var(--border)}
+.ep-drag{width:40px;height:50px;display:flex;align-items:center;justify-content:center;cursor:grab;color:var(--faint);flex-shrink:0}
+.ep-drag:hover{color:var(--blue-m)}
+.ep-drag:active{cursor:grabbing}
+.ep-drag svg{width:15px;height:15px}
+.ep-num{width:26px;height:26px;border-radius:50%;background:var(--blue);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.ep-title-wrap{flex:1;padding:0 10px 0 6px;min-width:0}
+.ep-title{font-size:13px;font-weight:600;color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ep-subtitle{font-size:11px;color:var(--muted);font-weight:300;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ep-type-badge{font-size:10px;font-weight:700;letter-spacing:.05em;padding:2px 9px;border-radius:20px;flex-shrink:0;margin-right:6px}
+.ep-type-keybox{background:#fef3c7;color:#92400e}
+.ep-type-keypad{background:#dbeafe;color:#1e40af}
+.ep-type-touchscreen{background:#d1fae5;color:#065f46}
+.ep-type-manual{background:#f3f4f6;color:#374151}
+.ep-type-remote{background:#ede9fe;color:#5b21b6}
+.ep-type-none{background:#f3f4f6;color:#9ca3af}
+.ep-toggle{width:38px;height:50px;display:flex;align-items:center;justify-content:center;cursor:pointer;border:none;background:none;color:var(--muted)}
+.ep-toggle svg{transition:transform .2s}
+.ep-toggle.open svg{transform:rotate(180deg)}
+.ep-del{width:34px;height:50px;display:flex;align-items:center;justify-content:center;cursor:pointer;border:none;background:none;color:var(--faint)}
+.ep-del:hover{color:var(--red)}
+.ep-body{display:none;padding:18px}
+.ep-body.open{display:block}
+
+.type-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:14px}
+.type-opt{border:1.5px solid var(--border);border-radius:6px;padding:10px 4px;text-align:center;cursor:pointer;transition:all .15s;background:var(--white)}
+.type-opt:hover{border-color:var(--blue-m);background:var(--blue-l)}
+.type-opt.sel{border-color:var(--blue);background:var(--blue-l)}
+.type-opt svg{width:18px;height:18px;stroke:var(--faint);margin:0 auto 5px;display:block;fill:none;stroke-width:1.5}
+.type-opt.sel svg{stroke:var(--blue)}
+.type-opt-label{font-size:9px;font-weight:700;letter-spacing:.05em;color:var(--muted);text-transform:uppercase;line-height:1.2}
+.type-opt.sel .type-opt-label{color:var(--blue)}
+
+.se{border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.sr{display:flex;align-items:stretch;border-bottom:1px solid var(--border)}
+.sr:last-child{border-bottom:none}
+.sn{width:32px;font-size:11px;font-weight:700;color:var(--blue);background:var(--blue-l);display:flex;align-items:center;justify-content:center;flex-shrink:0;border-right:1px solid var(--border)}
+.si{border:none;padding:9px 12px;font-size:13px;font-family:'IBM Plex Sans',sans-serif;color:var(--txt);flex:1;background:var(--white);min-width:0}
+.si:focus{outline:none;background:var(--off)}
+.si::placeholder{color:var(--faint);font-style:italic}
+.sd{width:30px;border:none;background:none;color:var(--faint);cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;transition:color .15s;border-left:1px solid var(--border)}
+.sd:hover{color:var(--red)}
+.as{width:100%;padding:8px;border:1.5px dashed var(--blue-m);border-radius:var(--radius);background:none;color:var(--blue);font-size:11px;font-family:'IBM Plex Sans',sans-serif;font-weight:600;cursor:pointer;margin-top:8px;transition:all .15s}
+.as:hover{background:var(--blue-l)}
+
+.img-slot-s{border:1.5px dashed var(--faint);border-radius:6px;aspect-ratio:16/9;position:relative;overflow:hidden;cursor:pointer;background:var(--off);transition:all .18s;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;max-width:260px}
+.img-slot-s:hover{border-color:var(--blue);background:var(--blue-l)}
+.img-slot-s.has{border-style:solid;border-color:var(--blue-m)}
+.img-slot-s svg{width:20px;height:20px;stroke:var(--faint)}
+.img-slot-s-lbl{font-size:10px;color:var(--muted);text-align:center;font-weight:300}
+.img-slot-s img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.img-slot-s-ov{position:absolute;inset:0;background:rgba(17,24,39,.6);display:none;align-items:center;justify-content:center}
+.img-slot-s:hover .img-slot-s-ov.active{display:flex}
+.img-slot-s-ov button{background:var(--white);border:none;border-radius:4px;padding:5px 12px;font-size:11px;font-family:'IBM Plex Sans',sans-serif;color:var(--red);cursor:pointer;font-weight:700}
+.img-slot-s input[type=file]{display:none}
+
+.ep-connector{display:flex;align-items:center;gap:8px;padding:2px 20px;color:var(--faint)}
+.ep-connector-line{flex:1;height:1px;background:var(--border)}
+.ep-connector svg{width:13px;height:13px;stroke:var(--faint);fill:none;stroke-width:2}
+.ep-empty{text-align:center;padding:32px;color:var(--muted);font-size:13px;font-weight:300;border:1.5px dashed var(--border);border-radius:8px;font-style:italic}
+
+/* ── GUIDE ACCORDIONS ── */
+.acc-editor{border:1px solid var(--border);border-radius:6px;overflow:hidden;margin-bottom:8px}
+.acc-ed-hd{display:flex;align-items:center;justify-content:space-between;padding:0 16px;height:50px;cursor:pointer;background:var(--white);transition:background .15s;user-select:none;gap:10px}
+.acc-ed-hd:hover{background:var(--off)}
+.acc-ed-hd.open{background:var(--blue-l)}
+.acc-ed-left{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
+.acc-ed-icon{width:28px;height:28px;border-radius:50%;background:var(--blue-l);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.acc-ed-hd.open .acc-ed-icon{background:rgba(54,94,120,.15)}
+.acc-ed-icon svg{width:14px;height:14px;stroke:var(--blue);fill:none;stroke-width:1.8}
+.acc-ed-title{font-size:13px;font-weight:400;color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acc-ed-hd.open .acc-ed-title{color:var(--blue);font-weight:600}
+.acc-ed-chev{transition:transform .2s;stroke:var(--muted);flex-shrink:0}
+.acc-ed-hd.open .acc-ed-chev{transform:rotate(180deg);stroke:var(--blue)}
+.acc-ed-body{display:none;padding:18px;border-top:1px solid var(--border)}
+.acc-ed-body.open{display:block}
+
+/* PRICE TABLE */
+.price-table{width:100%;border-collapse:collapse;margin-bottom:8px}
+.price-table th{font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.06em;text-align:left;padding:0 8px 8px 0;border-bottom:1px solid var(--border)}
+.price-table td{padding:5px 8px 5px 0;vertical-align:middle}
+.price-table td:last-child{width:36px;text-align:center}
+.del-row-btn{background:none;border:none;color:var(--faint);cursor:pointer;font-size:16px;transition:color .15s}
+.del-row-btn:hover{color:var(--red)}
+.add-row-btn{width:100%;padding:8px;border:1.5px dashed var(--blue-m);border-radius:var(--radius);background:none;color:var(--blue);font-size:11px;font-family:'IBM Plex Sans',sans-serif;font-weight:600;cursor:pointer;transition:all .15s;margin-top:4px}
+.add-row-btn:hover{background:var(--blue-l)}
+
+/* FBAR */
+.fbar{display:flex;gap:10px;padding:14px 24px;border-top:1px solid var(--border);background:var(--off);align-items:center}
+.slug{flex:1;font-size:11px;color:var(--muted);background:var(--white);border:1px solid var(--border);border-radius:var(--radius);padding:8px 12px;font-family:monospace;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.btn-o{padding:9px 16px;background:none;color:var(--blue);border:1.5px solid var(--blue);border-radius:var(--radius);font-size:11px;font-family:'IBM Plex Sans',sans-serif;font-weight:700;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;transition:all .15s;white-space:nowrap}
+.btn-o:hover{background:var(--blue-l)}
+.btn-p{padding:9px 18px;background:var(--blue);color:#fff;border:none;border-radius:var(--radius);font-size:11px;font-family:'IBM Plex Sans',sans-serif;font-weight:700;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;white-space:nowrap}
+.btn-p:hover{background:var(--blue-d)}
+
+/* ═══════════════════
+   GUEST PREVIEW
+═══════════════════ */
+.gscreen{display:none;animation:fadeUp .2s ease}.gscreen.on{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.g-devbar{background:var(--blue-l);padding:8px 24px;font-size:11px;color:var(--blue);text-align:center;letter-spacing:.04em;border-bottom:1px solid var(--border)}
+.g-lang-bar{display:flex;justify-content:flex-end;padding:10px 20px;gap:4px;border-bottom:1px solid var(--border)}
+.g-lang-btn{padding:5px 14px;font-size:11px;font-family:'IBM Plex Sans',sans-serif;font-weight:600;border:1.5px solid var(--border);border-radius:20px;cursor:pointer;background:none;color:var(--muted);transition:all .15s}
+.g-lang-btn.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+
+/* Hero */
+.g-hero{background:var(--white);padding:32px 24px 28px;border-bottom:1px solid var(--border)}
+.g-hero-logo{display:flex;align-items:center;gap:12px;margin-bottom:22px}
+.g-hero-name{font-size:13px;font-weight:700;letter-spacing:.22em;color:var(--blue)}
+.g-hero-tag{font-size:9px;font-weight:300;letter-spacing:.1em;color:var(--muted);font-style:italic;margin-top:2px}
+.g-apt-label{font-size:10px;letter-spacing:.18em;color:var(--blue);text-transform:uppercase;margin-bottom:6px;font-weight:600}
+.g-apt-name{font-size:26px;font-weight:300;color:var(--txt);letter-spacing:-.02em}
+.g-apt-city{font-size:12px;color:var(--muted);font-weight:300;margin-top:4px}
+
+/* Must-read strip */
+.g-must{background:var(--blue);padding:10px 24px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.g-must-label{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.55);white-space:nowrap}
+.g-must-chips{display:flex;gap:6px;flex-wrap:wrap}
+.g-chip{background:rgba(255,255,255,.15);color:#fff;border-radius:20px;padding:4px 12px;font-size:11px;font-weight:600;cursor:pointer;border:1px solid rgba(255,255,255,.2);transition:background .15s}
+.g-chip:hover{background:rgba(255,255,255,.25)}
+
+/* Menu */
+.g-menu{background:var(--white)}
+.g-mi{display:flex;align-items:center;justify-content:space-between;padding:18px 24px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .14s;gap:12px}
+.g-mi:hover{background:var(--off)}
+.g-mi:last-child{border-bottom:none}
+.g-mi-l{display:flex;align-items:center;gap:14px;flex:1;min-width:0}
+.g-mi-icon{width:38px;height:38px;border-radius:50%;background:var(--blue-l);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.g-mi-icon svg{width:16px;height:16px;stroke:var(--blue);fill:none;stroke-width:1.5}
+.g-mi-name{font-size:13px;font-weight:400;color:var(--txt)}
+.g-mi-desc{font-size:11px;color:var(--muted);font-weight:300;margin-top:2px}
+.g-mi-must{width:7px;height:7px;border-radius:50%;background:var(--red);flex-shrink:0}
+
+/* Inner screens */
+.g-back{display:flex;align-items:center;gap:8px;padding:13px 24px;border-bottom:1px solid var(--border);cursor:pointer;font-size:12px;color:var(--muted);background:var(--white);border:none;width:100%;font-family:'IBM Plex Sans',sans-serif;transition:color .15s}
+.g-back:hover{color:var(--blue)}
+.g-shero{background:var(--white);padding:24px 24px 20px;border-bottom:1px solid var(--border)}
+.g-shero-label{font-size:10px;letter-spacing:.18em;color:var(--blue);text-transform:uppercase;margin-bottom:5px;font-weight:600}
+.g-shero-title{font-size:20px;font-weight:300;color:var(--txt)}
+
+.g-body{padding:24px}
+.g-sec{margin-bottom:24px}
+.g-sec-label{font-size:10px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--blue);border-bottom:1px solid var(--border);padding-bottom:8px;margin-bottom:14px}
+.g-card{background:var(--off);border:1px solid var(--border);border-radius:6px;padding:12px 16px;margin-bottom:8px}
+.g-card-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.g-label{font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin-bottom:3px}
+.g-val{font-size:13px;font-weight:400;color:var(--txt)}
+.g-val-light{font-size:13px;font-weight:300;color:var(--txt);line-height:1.7}
+
+/* Entry point guest card */
+.g-point{margin-bottom:16px}
+.g-point-hd{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.g-point-num{width:30px;height:30px;border-radius:50%;background:var(--blue);color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.g-point-name{font-size:14px;font-weight:600;color:var(--txt)}
+.g-point-badge{font-size:10px;font-weight:700;letter-spacing:.05em;padding:2px 9px;border-radius:20px}
+.g-point-body{background:var(--off);border:1px solid var(--border);border-radius:6px;overflow:hidden}
+.g-point-img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}
+.g-point-img-ph{width:100%;aspect-ratio:16/9;background:var(--blue-l);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--blue-m)}
+.g-point-info{padding:14px 16px}
+.g-point-loc{font-size:12px;color:var(--muted);font-weight:300;margin-bottom:10px;display:flex;align-items:flex-start;gap:5px;line-height:1.5}
+.g-point-loc svg{width:12px;height:12px;stroke:var(--muted);fill:none;stroke-width:2;flex-shrink:0;margin-top:2px}
+.g-steps{list-style:none}
+.g-step{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--border)}
+.g-step:last-child{border-bottom:none}
+.g-step-n{width:20px;height:20px;border-radius:50%;background:var(--blue);color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+.g-step-t{font-size:13px;font-weight:300;color:var(--txt);line-height:1.5}
+.g-code-note{font-size:12px;color:var(--blue);font-weight:400;margin-top:10px;padding:9px 12px;background:var(--blue-l);border-radius:var(--radius);line-height:1.5;display:flex;gap:6px;align-items:flex-start}
+.g-code-note svg{width:13px;height:13px;stroke:var(--blue);fill:none;stroke-width:2;flex-shrink:0;margin-top:1px}
+.g-connector{display:flex;align-items:center;gap:8px;margin:6px 0;color:var(--faint)}
+.g-connector-line{flex:1;height:1px;background:var(--border)}
+.g-connector svg{width:12px;height:12px;stroke:var(--faint);fill:none;stroke-width:2}
+
+/* Map link */
+.g-map-link{display:inline-flex;align-items:center;gap:6px;color:var(--blue);font-size:12px;font-weight:600;text-decoration:none;margin-top:8px;padding:7px 14px;background:var(--blue-l);border-radius:20px;transition:background .15s}
+.g-map-link:hover{background:var(--blue-m)}
+.g-map-link svg{width:12px;height:12px;stroke:var(--blue);fill:none;stroke-width:2}
+
+/* WiFi special */
+.g-wifi-card{background:var(--blue);border-radius:6px;padding:13px 16px;margin-bottom:6px}
+.g-wifi-label{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.55);margin-bottom:3px}
+.g-wifi-val{font-size:14px;font-weight:400;color:#fff;letter-spacing:.02em}
+
+/* Guide accordions in preview */
+.g-acc{border:1px solid var(--border);border-radius:6px;overflow:hidden;margin-bottom:8px}
+.g-acc-hd{display:flex;align-items:center;gap:12px;padding:0 16px;height:52px;cursor:pointer;transition:background .14s;user-select:none}
+.g-acc-hd:hover{background:var(--off)}
+.g-acc-hd.open{background:var(--blue-l)}
+.g-acc-icon{width:30px;height:30px;border-radius:50%;background:var(--blue-l);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.g-acc-hd.open .g-acc-icon{background:rgba(54,94,120,.15)}
+.g-acc-icon svg{width:14px;height:14px;stroke:var(--blue);fill:none;stroke-width:1.8}
+.g-acc-title{font-size:13px;font-weight:400;color:var(--txt);flex:1}
+.g-acc-hd.open .g-acc-title{color:var(--blue);font-weight:600}
+.g-acc-chev{transition:transform .2s;stroke:var(--muted);flex-shrink:0}
+.g-acc-hd.open .g-acc-chev{transform:rotate(180deg);stroke:var(--blue)}
+.g-acc-body{display:none;padding:18px 18px 18px 60px;border-top:1px solid var(--border);font-size:13px;font-weight:300;color:var(--txt);line-height:1.75}
+.g-acc-body.open{display:block}
+.g-acc-body p{margin-bottom:8px}.g-acc-body p:last-child{margin-bottom:0}
+.g-acc-body ul,.g-acc-body ol{padding-left:16px;margin-bottom:8px}
+.g-acc-body li{margin-bottom:4px}
+.g-acc-body strong{font-weight:600;color:var(--txt)}
+.g-acc-body a{color:var(--blue);text-decoration:underline}
+
+.g-info-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.g-info-card{background:var(--off);border:1px solid var(--border);border-radius:6px;padding:10px 12px}
+.g-info-label{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.g-info-val{font-size:13px;font-weight:400;color:var(--txt)}
+.g-rule-list{list-style:none}
+.g-rule{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;font-weight:300;line-height:1.5}
+.g-rule:last-child{border-bottom:none}
+.g-rule-dot{width:5px;height:5px;border-radius:50%;background:var(--blue);flex-shrink:0;margin-top:7px}
+.g-highlight{background:#fef3c7;border-left:3px solid #d97706;padding:10px 14px;border-radius:0 4px 4px 0;font-size:12px;font-weight:600;color:#92400e;margin-top:10px;line-height:1.5}
+.g-price-table{width:100%;border-collapse:collapse;font-size:13px}
+.g-price-table td{padding:8px 0;border-bottom:1px solid var(--border);font-weight:300}
+.g-price-table td:last-child{text-align:right;color:var(--blue);font-weight:600;padding-left:12px}
+.g-price-table tr:last-child td{border-bottom:none}
+
+/* Emergency */
+.g-emg-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.g-emg-card{background:var(--off);border:1px solid var(--border);border-radius:6px;padding:10px 12px}
+.g-emg-service{font-size:11px;color:var(--muted);font-weight:300;margin-bottom:2px}
+.g-emg-number{font-size:18px;font-weight:600;color:var(--blue)}
+
+/* Contact */
+.g-contact-card{border:1px solid var(--border);border-radius:6px;padding:18px 20px;border-left:3px solid var(--blue)}
+.g-contact-name{font-size:15px;font-weight:600;color:var(--txt);margin-bottom:2px}
+.g-contact-role{font-size:11px;color:var(--muted);margin-bottom:10px;font-weight:300}
+.g-contact-phone{font-size:14px;color:var(--blue);font-weight:400}
+.g-contact-note{font-size:12px;color:var(--muted);margin-top:6px;font-weight:300;font-style:italic}
+
+/* Footer nav */
+.g-nav-btns{display:flex;gap:8px;padding:16px 24px;border-top:1px solid var(--border);flex-wrap:wrap}
+.g-nav-btn{padding:9px 14px;font-size:12px;font-family:'IBM Plex Sans',sans-serif;font-weight:600;border:1.5px solid var(--border);border-radius:var(--radius);cursor:pointer;background:var(--white);color:var(--blue);transition:all .15s}
+.g-nav-btn:hover{background:var(--blue-l);border-color:var(--blue)}
+</style>
+</head>
+<body>
+<div class="card">
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="topbar-logo">
+    <svg width="34" height="34" viewBox="0 0 120 120" fill="none">
+      <circle cx="60" cy="60" r="56" stroke="#365E78" stroke-width="2.5"/>
+      <circle cx="60" cy="60" r="46" stroke="#365E78" stroke-width="1" opacity=".3"/>
+      <circle cx="60" cy="27" r="6" stroke="#365E78" stroke-width="2"/>
+      <line x1="60" y1="15" x2="60" y2="10" stroke="#365E78" stroke-width="2" stroke-linecap="round"/>
+      <line x1="71" y1="18.5" x2="74" y2="14.5" stroke="#365E78" stroke-width="1.8" stroke-linecap="round"/>
+      <line x1="49" y1="18.5" x2="46" y2="14.5" stroke="#365E78" stroke-width="1.8" stroke-linecap="round"/>
+      <rect x="27" y="47" width="12" height="38" rx="1" stroke="#365E78" stroke-width="2" fill="none"/>
+      <rect x="42" y="39" width="12" height="46" rx="1" stroke="#365E78" stroke-width="2" fill="none"/>
+      <rect x="57" y="43" width="9" height="42" rx="1" stroke="#365E78" stroke-width="2" fill="none"/>
+      <rect x="69" y="51" width="12" height="34" rx="1" stroke="#365E78" stroke-width="2" fill="none"/>
+      <rect x="84" y="44" width="10" height="41" rx="1" stroke="#365E78" stroke-width="2" fill="none"/>
+      <line x1="21" y1="85" x2="99" y2="85" stroke="#365E78" stroke-width="2"/>
+      <line x1="21" y1="90" x2="99" y2="90" stroke="#365E78" stroke-width="1" opacity=".3"/>
+    </svg>
+    <div><div class="t-name">IRUNDO</div><div class="t-tag">Be adventurous. Feel at home.</div></div>
+  </div>
+  <span class="topbar-badge">Check-in Guide Builder</span>
+</div>
+
+<!-- MAIN TABS -->
+<div class="main-tabs">
+  <button class="main-tab on" onclick="swMain('form',this)">Forma</button>
+  <button class="main-tab" onclick="swMain('preview',this)">Guest preview</button>
+</div>
+
+<!-- ═══════════════════════════
+     FORMA
+═══════════════════════════ -->
+<div class="main-pnl on" id="main-form">
+<div class="sec-nav">
+  <button class="sec-btn on" onclick="swSec('s-basic',this)"><span class="sec-btn-dot"></span>01 · Osnovni</button>
+  <button class="sec-btn" onclick="swSec('s-entry',this)"><span class="sec-btn-dot"></span>02 · Ulaz</button>
+  <button class="sec-btn" onclick="swSec('s-guide',this)"><span class="sec-btn-dot"></span>03 · Vodič</button>
+  <button class="sec-btn" onclick="swSec('s-emg',this)"><span class="sec-btn-dot"></span>04 · Hitni br.</button>
+  <button class="sec-btn" onclick="swSec('s-contact',this)"><span class="sec-btn-dot"></span>05 · Kontakt</button>
+</div>
+
+<!-- 01 OSNOVNI -->
+<div class="sec on" id="s-basic">
+  <div class="ft">Osnovni podaci apartmana</div>
+  <div class="fr">
+    <div class="ff"><label class="fl">Naziv apartmana <s>*</s></label><input type="text" id="f-name" value="Apartment ZJ2" oninput="syncSlug()"></div>
+    <div class="ff"><label class="fl">Tip / opis</label><input type="text" id="f-type" value="Two bedroom apartment"></div>
+  </div>
+  <div class="fr">
+    <div class="ff"><label class="fl">Adresa <s>*</s></label><input type="text" id="f-addr" value="Jurišićeva 2, 10000 Zagreb"></div>
+    <div class="ff"><label class="fl">Interfon naziv</label><input type="text" id="f-intercom" value="IRUNDO ZJ2"></div>
+  </div>
+  <div class="fr">
+    <div class="ff"><label class="fl">Google Maps link</label><input type="url" id="f-maps" placeholder="https://maps.google.com/?q=..."></div>
+    <div class="ff"><label class="fl">Maks. kapacitet (osoba)</label><input type="number" id="f-cap" value="4" min="1" max="20"></div>
+  </div>
+  <div class="fr3">
+    <div class="ff"><label class="fl">Check-in od</label><input type="time" id="f-cin" value="15:00"></div>
+    <div class="ff"><label class="fl">Check-in do</label><input type="time" id="f-cin2" value="22:00"></div>
+    <div class="ff"><label class="fl">Check-out do</label><input type="time" id="f-cout" value="10:00"></div>
+  </div>
+  <div class="ft mt">WiFi</div>
+  <div class="fr">
+    <div class="ff"><label class="fl">Naziv mreže (SSID)</label><input type="text" id="f-wn" value="IRUNDO"></div>
+    <div class="ff"><label class="fl">Lozinka</label><input type="text" id="f-wp" value="irundo1000"></div>
+  </div>
+  <div class="ff"><label class="fl">Napomena o signalu / routeru</label><input type="text" id="f-wnote" placeholder="npr. Router je ispod TV-a. Resetirajte ako nema interneta."></div>
+</div>
+
+<!-- 02 ULAZ -->
+<div class="sec" id="s-entry">
+  <div class="ft">Točke ulaska <span class="ft-sub">povucite za promjenu redoslijeda</span></div>
+  <div class="notice-warn">Gosti najčešće zapnu na ulazu — budite što precizniji s opisom lokacije i koracima. Dodajte fotografije!</div>
+  <div class="notice"><strong>Kako radi:</strong> Dodajte svaku točku ulaska po redu kojim gost prolazi — od ulice do apartmana. Svaka točka može imati drugačiji tip uređaja.</div>
+
+  <div class="add-point-bar">
+    <button class="add-point-btn" onclick="addPoint('Ulaz u zgradu','keybox')"><svg viewBox="0 0 24 24"><path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3"/></svg>+ Zgrada</button>
+    <button class="add-point-btn" onclick="addPoint('Lobby / recepcija','manual')"><svg viewBox="0 0 24 24"><path d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0"/></svg>+ Lobby</button>
+    <button class="add-point-btn" onclick="addPoint('Lift','manual')"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M9 9l3-3 3 3M9 15l3 3 3-3"/></svg>+ Lift</button>
+    <button class="add-point-btn" onclick="addPoint('Vrata apartmana','keypad')"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="12" cy="12" r="3"/></svg>+ Apartman</button>
+    <button class="add-point-btn" onclick="addPoint('Parking garaža','remote')"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 8h4a2 2 0 010 4H9v4M9 8v8"/></svg>+ Parking</button>
+    <button class="add-point-btn" onclick="addPoint('Nova točka','none')" style="border-color:var(--faint);color:var(--muted)"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>+ Prilagođeno</button>
+  </div>
+
+  <div id="entry-points-list"></div>
+  <div id="ep-empty" class="ep-empty">Dodajte točke ulaska gore ↑ — po redu od ulice do apartmana.</div>
+</div>
+
+<!-- 03 VODIČ -->
+<div class="sec" id="s-guide">
+  <div class="ft">Vodič kroz apartman <span class="ft-sub">kliknite sekciju za uređivanje</span></div>
+
+  <div class="acc-editor"><div class="acc-ed-hd" onclick="togEd(this)"><div class="acc-ed-left"><div class="acc-ed-icon"><svg viewBox="0 0 24 24"><path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg></div><span class="acc-ed-title">Apartment & parking information</span></div><svg class="acc-ed-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke-width="1.5"><path d="M19 9l-7 7-7-7"/></svg></div>
+  <div class="acc-ed-body"><div class="ff"><label class="fl">Parking informacije</label><textarea id="g-parking" rows="4">Apartman se nalazi u pješačkoj zoni (zona bez automobila). Parking je u garaži Petrinjska 9 i ovisi o dostupnosti naših mjesta. Pošaljite nam poruku za rezervaciju parkirnog mjesta.</textarea></div><div class="ff"><label class="fl">Ostale napomene</label><textarea id="g-apt-extra" rows="2" placeholder="npr. Apartman je na 2. katu bez lifta."></textarea></div></div></div>
+
+  <div class="acc-editor"><div class="acc-ed-hd" onclick="togEd(this)"><div class="acc-ed-left"><div class="acc-ed-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div><span class="acc-ed-title">Check-in & Check-out</span></div><svg class="acc-ed-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke-width="1.5"><path d="M19 9l-7 7-7-7"/></svg></div>
+  <div class="acc-ed-body"><div class="ff"><label class="fl">Upute za check-out</label><textarea id="g-cio-out" rows="2">Zaključajte vrata apartmana i ostavite ključ u keyboxu — kod je isti.</textarea></div><div class="ff"><label class="fl">Napomena o otpadu</label><textarea id="g-cio-trash" rows="2">Zatvorite prozore i ostavite smeće u apartmanu zbog posebnih propisa o odvajanju otpada u Zagrebu.</textarea></div><div class="ff"><label class="fl">Ostale napomene</label><textarea id="g-cio-other" rows="2" placeholder="npr. Rano/kasno check-in uz dogovor i nadoplatu."></textarea></div></div></div>
+
+  <div class="acc-editor"><div class="acc-ed-hd" onclick="togEd(this)"><div class="acc-ed-left"><div class="acc-ed-icon"><svg viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0114.08 0M1.42 9a16 16 0 0121.16 0M8.53 16.11a6 6 0 016.95 0M12 20h.01"/></svg></div><span class="acc-ed-title">Wi-Fi information</span></div><svg class="acc-ed-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke-width="1.5"><path d="M19 9l-7 7-7-7"/></svg></div>
+  <div class="acc-ed-body"><div class="notice">WiFi mreža i lozinka povlače se automatski iz sekcije Osnovni podaci.</div><div class="ff"><label class="fl">Troubleshoot / napomena</label><textarea id="g-wifi-note" rows="3">Ako se možete spojiti na mrežu ali nema interneta, ugasite i upalite router ispod TV-a. Kontaktirajte nas ako se internet ne uspostavi nakon reseta.</textarea></div></div></div>
+
+  <div class="acc-editor"><div class="acc-ed-hd" onclick="togEd(this)"><div class="acc-ed-left"><div class="acc-ed-icon"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="15" rx="2"/><path d="M17 2l-5 5-5-5"/></svg></div><span class="acc-ed-title">TV instructions</span></div><svg class="acc-ed-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke-width="1.5"><path d="M19 9l-7 7-7-7"/></svg></div>
+  <div class="acc-ed-body"><div class="ff"><label class="fl">Upute (svaki korak u novi red)</label><textarea id="g-tv" rows="5">Upalite Samsung daljinski. Pritisnite tipku Home i odaberite HDMI kao izvor sa Samsung daljinskim.
+Upalite drugi (T) daljinski za MaxTV (T-com) i provjerite je li prijemnik upaljen.
+Mijenjajte kanale na crnom MaxTV (Tcom) daljinskom.</textarea></div><div class="ff"><label class="fl">Link na manual (opcionalno)</label><input type="url" id="g-tv-link" placeholder="https://..."></div></div></div>
+
+  <div class="acc-editor"><div class="acc-ed-hd" onclick="togEd(this)"><div class="acc-ed-left"><div class="acc-ed-icon"><svg viewBox="0 0 24 24"><path d="M12 2.69l5.66 5.66a8 8 0 11-11.31 0z"/></svg></div><span class="acc-ed-title">Hot water</span></div><svg class="acc-ed-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke-width="1.5"><path d="M19 9l-7 7-7-7"/></svg></div>
+  <div class="acc-ed-body"><div class="ff"><label class="fl">Upute</label><textarea id="g-hw" rows="4">Topla voda se grije električnim bojlerom.
+Provjerite nije li slučajno isključena sklopka za toplu vodu — nalazi se pored prekidača za svjetlo u kupaonici. Preporučamo da je ostavite upaljenoj cijelo vrijeme.
+Voda iz slavine je pitka.</textarea></div></div></div>
+
+  <div class="acc-editor"><div class="acc-ed-hd" onclick="togEd(this)"><div class="acc-ed-left"><div class="acc-ed-icon"><svg viewBox="0 0 24 24"><path d="M9.59 4.59A2 2 0 1111 8H2m10.59 11.41A2 2 0 1014 16H2m15.73-8.27A2.5 2.5 0 1119.5 12H2"/></svg></div><span class="acc-ed-title">Heating & cooling</span></div><svg class="acc-ed-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke-width="1.5"><path d="M19 9l-7 7-7-7"/></svg></div>
+  <div class="acc-ed-body"><div class="ff"><label class="fl">Grijanje</label><textarea id="g-heat" rows="2">Okrenite kotač za regulaciju temperature na električnim grijalicama ili radijatorima. Provjerite jesu li pravilno priključeni.</textarea></div><div class="ff"><label class="fl">Hlađenje (klima)</label><textarea id="g-cool" rows="3">Klima uređaj se nalazi u dnevnom boravku i hodniku spavaće sobe. Pritisnite tipku za uključivanje, odaberite način rada (ikona snježne pahulje), podesite temperaturu i brzinu ventilatora na daljinskom. Isključite klimu pri izlasku.</textarea></div></div></div>
+
+  <div class="acc-editor"><div class="acc-ed-hd" onclick="togEd(this)"><div class="acc-ed-left"><div class="acc-ed-icon"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><circle cx="8" cy="10" r="2"/><circle cx="16" cy="10" r="2"/><path d="M6 16h12"/></svg></div><span class="acc-ed-title">Stovetop instructions</span></div><svg class="acc-ed-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke-width="1.5"><path d="M19 9l-7 7-7-7"/></svg></div>
+  <div class="acc-ed-body"><div class="ff"><label class="fl">Upute (svaki korak u novi red)</label><textarea id="g-stove" rows="4">Stavite lonac na željeni plamenik i pritisnite gumb za uključivanje.
+Odaberite željeni plamenik i pritisnite "+" za povećanje temperature.
+Ako se prikazuje znak "Lo", pritisnite tipku za zaključavanje nekoliko sekundi.</textarea></div><div class="ff"><label class="fl">Link na manual</label><input type="url" id="g-stove-link" value="https://www.prirucnici.hr/candy/cid-30g3/priručnik?p=1"></div></div></div>
+
+  <div class="acc-editor"><div class="acc-ed-hd" onclick="togEd(this)"><div class="acc-ed-left"><div class="acc-ed-icon"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><rect x="14" y="8" width="5" height="8" rx="1"/></svg></div><span class="acc-ed-title">Microwave oven instructions</span></div><svg class="acc-ed-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke-width="1.5"><path d="M19 9l-7 7-7-7"/></svg></div>
+  <div class="acc-ed-body"><div class="ff"><label class="fl">Upute</label><textarea id="g-micro" rows="2">Slijedite upute iz korisničkog priručnika na linku ispod.</textarea></div><div class="ff"><label class="fl">Link na manual</label><input type="url" id="g-micro-link" value="https://www.prirucnici.hr/samsung/ms23f301tak/priručnik?p=215"></div></div></div>
+
+  <div class="acc-editor"><div class="acc-ed-hd" onclick="togEd(this)"><div class="acc-ed-left"><div class="acc-ed-icon"><svg viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg></div><span class="acc-ed-title">House rules</span></div><svg class="acc-ed-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke-width="1.5"><path d="M19 9l-7 7-7-7"/></svg></div>
+  <div class="acc-ed-body"><div class="ff"><label class="fl">Uvod</label><textarea id="g-rules-intro" rows="2">Tijekom boravka u apartmanu strogo se pridržavajte kućnog reda jer kršenje može rezultirati otkazivanjem rezervacije.</textarea></div><div class="ff"><label class="fl">Pravila (svako u novi red)</label><textarea id="g-rules" rows="7">Ako gost primijeti pokvarene predmete, dužan je kontaktirati Irundo.
+Gosti će biti naplaćeni za svu oštećenu ili izgubljenu inventar.
+Molimo koristite energiju racionalno.
+U slučaju izgubljenih ključeva, kontaktirajte Irundo.
+Na dan odjave ostavite apartman uredno.
+Pušenje nije dozvoljeno.
+Kontakti Irundo: +385 99 624 6437 ili hello@irundo.com</textarea></div><div class="ff"><label class="fl">Istaknuto upozorenje (žuti box)</label><textarea id="g-rules-highlight" rows="2">Glasna glazba i zabave STROGO ZABRANJENE. Zabrana buke: svaki dan od 13:00 do 17:00 i od 22:00 do 10:00.</textarea></div></div></div>
+
+  <div class="acc-editor"><div class="acc-ed-hd" onclick="togEd(this)"><div class="acc-ed-left"><div class="acc-ed-icon"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><path d="M9 22V12h6v10"/></svg></div><span class="acc-ed-title">Cleaning & towel changing</span></div><svg class="acc-ed-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke-width="1.5"><path d="M19 9l-7 7-7-7"/></svg></div>
+  <div class="acc-ed-body"><div class="ff"><label class="fl">Informacije</label><textarea id="g-clean" rows="4">Završno čišćenje nije uključeno u cijenu, naknada iznosi 75 EUR.
+Zamjena ručnika i posteljine nije svakodnevna. Za dodatno čišćenje kontaktirajte nas.
+Početni paket s ručnicima, posteljinom i toaletnim potrepštinama uključen je u cijenu.</textarea></div></div></div>
+
+  <div class="acc-editor"><div class="acc-ed-hd" onclick="togEd(this)"><div class="acc-ed-left"><div class="acc-ed-icon"><svg viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg></div><span class="acc-ed-title">Price list</span></div><svg class="acc-ed-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke-width="1.5"><path d="M19 9l-7 7-7-7"/></svg></div>
+  <div class="acc-ed-body">
+    <table class="price-table"><thead><tr><th>Stavka</th><th>Cijena</th><th></th></tr></thead>
+    <tbody id="price-tbody">
+      <tr><td><input type="text" value="Cijena po noći (do 4 osobe)"></td><td><input type="text" value="270 EUR"></td><td><button class="del-row-btn" onclick="delPR(this)">×</button></td></tr>
+      <tr><td><input type="text" value="Završno čišćenje"></td><td><input type="text" value="75 EUR"></td><td><button class="del-row-btn" onclick="delPR(this)">×</button></td></tr>
+      <tr><td><input type="text" value="Turistička pristojba (po osobi/noći)"></td><td><input type="text" value="1,86 EUR"></td><td><button class="del-row-btn" onclick="delPR(this)">×</button></td></tr>
+      <tr><td><input type="text" value="Parking (po noći, po vozilu)"></td><td><input type="text" value="15 EUR"></td><td><button class="del-row-btn" onclick="delPR(this)">×</button></td></tr>
+    </tbody></table>
+    <button class="add-row-btn" onclick="addPR()">+ Dodaj stavku</button>
+    <div class="ff" style="margin-top:14px"><label class="fl">Napomena uz cjenik</label><textarea id="g-price-note" rows="2">Usluga uključuje smještaj za do 4 osobe, struju, grijanje, posteljinu i ručnike. PDV je uključen u cijenu.</textarea></div>
+  </div></div>
+
+  <div class="acc-editor"><div class="acc-ed-hd" onclick="togEd(this)"><div class="acc-ed-left"><div class="acc-ed-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div><span class="acc-ed-title">Additional information</span></div><svg class="acc-ed-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke-width="1.5"><path d="M19 9l-7 7-7-7"/></svg></div>
+  <div class="acc-ed-body"><div class="ff"><label class="fl">Tekst</label><textarea id="g-addl" rows="4">Ako imate pritužbu, prijedlog ili preporuku, slobodno nas kontaktirajte. Vaše mišljenje nam je jako važno!
+
+Za pisane prigovore: Petrinjska 9, 10000 Zagreb ili hello@irundo.com ili +385 99 624 6437. Odgovorit ćemo u roku od 15 dana.</textarea></div></div></div>
+</div>
+
+<!-- 04 HITNI BROJEVI -->
+<div class="sec" id="s-emg">
+  <div class="ft">Hitni brojevi</div>
+  <div class="notice">Standardni Hrvatski hitni brojevi su unaprijed uneseni. Dodajte lokalne kontakte ako ih imate.</div>
+  <div class="fr">
+    <div class="ff"><label class="fl">Hitna pomoć</label><input type="text" id="emg-hitna" value="112"></div>
+    <div class="ff"><label class="fl">Policija</label><input type="text" id="emg-pol" value="192"></div>
+    <div class="ff"><label class="fl">Vatrogasci</label><input type="text" id="emg-vat" value="193"></div>
+    <div class="ff"><label class="fl">Sanitetski prijevoz</label><input type="text" id="emg-san" value="194"></div>
+  </div>
+  <div class="ft mt">Lokalni kontakti <span class="ft-sub">opcionalno</span></div>
+  <div id="emg-extra">
+    <div class="fr ff"><input type="text" class="emg-s" placeholder="Naziv (npr. Dežurna ljekarna)"><input type="text" class="emg-n" placeholder="Broj / adresa"></div>
+    <div class="fr ff"><input type="text" class="emg-s" placeholder="Naziv (npr. Vodoinstalater)"><input type="text" class="emg-n" placeholder="Broj telefona"></div>
+  </div>
+  <button class="as" onclick="addEmg()">+ Dodaj lokalni kontakt</button>
+</div>
+
+<!-- 05 KONTAKT -->
+<div class="sec" id="s-contact">
+  <div class="ft">Kontakt osoba</div>
+  <div class="fr">
+    <div class="ff"><label class="fl">Ime <s>*</s></label><input type="text" id="f-cn" placeholder="npr. Paula Horvat"></div>
+    <div class="ff"><label class="fl">WhatsApp / telefon <s>*</s></label><input type="text" id="f-cp" value="+385 99 624 6437"></div>
+  </div>
+  <div class="fr">
+    <div class="ff"><label class="fl">Radno vrijeme</label><input type="text" id="f-ch" value="09:00 – 21:00"></div>
+    <div class="ff"><label class="fl">Email</label><input type="text" id="f-ce" value="hello@irundo.com"></div>
+  </div>
+  <div class="ff"><label class="fl">Napomena za goste</label><textarea id="f-note" rows="2" placeholder="npr. Za hitne slučajeve dostupni smo 24/7 na WhatsApp."></textarea></div>
+</div>
+
+</div><!-- /main-form -->
+<div class="fbar" id="form-fbar">
+  <div class="slug">irundo.tech/checkin/<span id="slug-out">apartment-zj2</span></div>
+  <button class="btn-o" onclick="swMain('preview', document.querySelectorAll('.main-tab')[1])">Preview →</button>
+  <button class="btn-p" onclick="alert('U produkciji: sprema u MySQL bazu.')">Spremi vodič</button>
+</div>
+
+<!-- ═══════════════════════════
+     GUEST PREVIEW
+═══════════════════════════ -->
+<div class="main-pnl" id="main-preview">
+
+  <!-- LANDING -->
+  <div class="gscreen on" id="gs-land">
+    <div class="g-devbar">Ovako vide gosti — šifre se ne prikazuju</div>
+    <div class="g-lang-bar">
+      <button class="g-lang-btn on" onclick="setLang('hr',this)">HR</button>
+      <button class="g-lang-btn" onclick="setLang('en',this)">EN</button>
+    </div>
+    <div class="g-hero">
+      <div class="g-hero-logo">
+        <svg width="36" height="36" viewBox="0 0 120 120" fill="none">
+          <circle cx="60" cy="60" r="56" stroke="#365E78" stroke-width="2.5"/>
+          <circle cx="60" cy="60" r="46" stroke="#365E78" stroke-width="1" opacity=".25"/>
+          <circle cx="60" cy="27" r="6" stroke="#365E78" stroke-width="2"/>
+          <line x1="60" y1="15" x2="60" y2="10" stroke="#365E78" stroke-width="2" stroke-linecap="round"/>
+          <line x1="71" y1="18.5" x2="74" y2="14.5" stroke="#365E78" stroke-width="1.8" stroke-linecap="round"/>
+          <line x1="49" y1="18.5" x2="46" y2="14.5" stroke="#365E78" stroke-width="1.8" stroke-linecap="round"/>
+          <rect x="27" y="47" width="12" height="38" rx="1" stroke="#365E78" stroke-width="2" fill="none"/>
+          <rect x="42" y="39" width="12" height="46" rx="1" stroke="#365E78" stroke-width="2" fill="none"/>
+          <rect x="57" y="43" width="9" height="42" rx="1" stroke="#365E78" stroke-width="2" fill="none"/>
+          <rect x="69" y="51" width="12" height="34" rx="1" stroke="#365E78" stroke-width="2" fill="none"/>
+          <rect x="84" y="44" width="10" height="41" rx="1" stroke="#365E78" stroke-width="2" fill="none"/>
+          <line x1="21" y1="85" x2="99" y2="85" stroke="#365E78" stroke-width="2"/>
+        </svg>
+        <div><div class="g-hero-name">IRUNDO</div><div class="g-hero-tag">Be adventurous. Feel at home.</div></div>
+      </div>
+      <div class="g-apt-label" id="gl-your-apt">Vaš apartman</div>
+      <div class="g-apt-name" id="g-tit">—</div>
+      <div class="g-apt-city" id="g-sub"></div>
+    </div>
+    <div class="g-must">
+      <span class="g-must-label" id="gl-must">Brzo do:</span>
+      <div class="g-must-chips">
+        <span class="g-chip" onclick="goG('gs-entry')" id="gc-entry">🔑 Ulaz</span>
+        <span class="g-chip" onclick="showGuideAcc('cio')" id="gc-cio">🕒 Check-in/out</span>
+        <span class="g-chip" onclick="goG('gs-wifi')" id="gc-wifi">📶 WiFi</span>
+        <span class="g-chip" onclick="goG('gs-emg')" id="gc-emg">🚨 Hitni br.</span>
+      </div>
+    </div>
+    <div class="g-menu">
+      <div class="g-mi" onclick="goG('gs-entry')">
+        <div class="g-mi-l"><div class="g-mi-icon"><svg viewBox="0 0 24 24"><path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg></div><div><div class="g-mi-name" id="gm-entry">How to enter the apartment?</div><div class="g-mi-desc" id="gm-entry-d">Upute za ulazak korak po korak</div></div></div>
+        <div style="display:flex;align-items:center;gap:8px"><div class="g-mi-must" title="Must read"></div><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--faint)" stroke-width="1.5"><path d="M9 18l6-6-6-6"/></svg></div>
+      </div>
+      <div class="g-mi" onclick="goG('gs-guide')">
+        <div class="g-mi-l"><div class="g-mi-icon"><svg viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg></div><div><div class="g-mi-name" id="gm-guide">Apartment guide</div><div class="g-mi-desc" id="gm-guide-d">TV, klima, kuhinja, kućni red, cjenik</div></div></div>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--faint)" stroke-width="1.5"><path d="M9 18l6-6-6-6"/></svg>
+      </div>
+      <div class="g-mi" onclick="goG('gs-emg')">
+        <div class="g-mi-l"><div class="g-mi-icon"><svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.89 9.11a19.79 19.79 0 01-3.07-8.67A2 2 0 012.81 0h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L6.91 7.91a16 16 0 006.18 6.18l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg></div><div><div class="g-mi-name" id="gm-emg">Emergency numbers</div><div class="g-mi-desc" id="gm-emg-d">Hitni pozivi i lokalni kontakti</div></div></div>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--faint)" stroke-width="1.5"><path d="M9 18l6-6-6-6"/></svg>
+      </div>
+      <div class="g-mi" onclick="goG('gs-recs')">
+        <div class="g-mi-l"><div class="g-mi-icon"><svg viewBox="0 0 24 24"><path d="M17.657 16.657L13.414 20.9a2 2 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg></div><div><div class="g-mi-name" id="gm-recs">Recommendations</div><div class="g-mi-desc" id="gm-recs-d">Transport, restorani, must see</div></div></div>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--faint)" stroke-width="1.5"><path d="M9 18l6-6-6-6"/></svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- ENTRY SCREEN -->
+  <div class="gscreen" id="gs-entry">
+    <button class="g-back" onclick="goG('gs-land')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M15 18l-6-6 6-6"/></svg> <span id="gl-back">Natrag</span></button>
+    <div class="g-shero"><div class="g-shero-label">Irundo apartman</div><div class="g-shero-title" id="gl-entry-title">Upute za ulazak</div></div>
+    <div class="g-body">
+      <!-- Address -->
+      <div class="g-sec">
+        <div class="g-sec-label" id="gl-address">Adresa</div>
+        <div class="g-card"><div class="g-label" id="gl-location">Lokacija</div><div class="g-val" id="ge-addr">—</div></div>
+        <div id="ge-maps-wrap" style="display:none"><a class="g-map-link" id="ge-maps-link" href="#" target="_blank"><svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg><span id="gl-open-maps">Otvori u Google Mapsu</span></a></div>
+        <div class="g-card" id="ge-locnote-w" style="display:none;margin-top:8px"><div class="g-label" id="gl-access">Napomena o pristupu</div><div class="g-val-light" id="ge-locnote">—</div></div>
+      </div>
+      <!-- Entry points -->
+      <div class="g-sec">
+        <div class="g-sec-label" id="gl-entry-steps">Ulaz korak po korak</div>
+        <div id="ge-points"></div>
+        <div id="ge-no-points" style="font-size:13px;color:var(--muted);font-style:italic">Dodajte točke ulaska u formi.</div>
+      </div>
+      <!-- WiFi -->
+      <div class="g-sec" id="gs-wifi">
+        <div class="g-sec-label">WiFi</div>
+        <div class="g-wifi-card"><div class="g-wifi-label" id="gl-network">Naziv mreže</div><div class="g-wifi-val" id="ge-wn">—</div></div>
+        <div class="g-wifi-card" style="margin-top:6px"><div class="g-wifi-label" id="gl-password">Lozinka</div><div class="g-wifi-val" id="ge-wp">—</div></div>
+        <div class="g-card" id="ge-wnote-w" style="display:none;margin-top:8px"><div class="g-val-light" id="ge-wnote">—</div></div>
+      </div>
+      <!-- Check-in/out -->
+      <div class="g-sec" id="gs-checkinout">
+        <div class="g-sec-label" id="gl-cio">Check-in & Check-out</div>
+        <div class="g-card-grid">
+          <div class="g-card"><div class="g-label" id="gl-checkin">Dolazak od</div><div class="g-val" id="gg-cin">—</div></div>
+          <div class="g-card"><div class="g-label" id="gl-checkout">Odlazak do</div><div class="g-val" id="gg-cout">—</div></div>
+        </div>
+        <div class="g-card" id="gg-cio-wrap" style="display:none"><div class="g-val-light" id="gg-cio-txt">—</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GUIDE SCREEN -->
+  <div class="gscreen" id="gs-guide">
+    <button class="g-back" onclick="goG('gs-land')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M15 18l-6-6 6-6"/></svg> <span>Natrag</span></button>
+    <div class="g-shero"><div class="g-shero-label">Irundo apartman</div><div class="g-shero-title" id="gl-guide-title">Apartment guide</div></div>
+    <div class="g-body">
+      <div id="g-guide-accs"></div>
+      <div class="g-sec">
+        <div class="g-sec-label" id="gl-contact">Kontakt</div>
+        <div class="g-contact-card">
+          <div class="g-contact-name" id="gg-cn">—</div>
+          <div class="g-contact-role" id="gg-ch">—</div>
+          <div class="g-contact-phone" id="gg-cp">—</div>
+          <div class="g-contact-note" id="gg-note" style="display:none"></div>
+        </div>
+      </div>
+    </div>
+    <div class="g-nav-btns">
+      <span class="g-nav-btn" onclick="goG('gs-entry')" id="gl-nav-entry">← Upute za ulazak</span>
+      <span class="g-nav-btn" onclick="goG('gs-recs')" id="gl-nav-recs">Preporuke →</span>
+    </div>
+  </div>
+
+  <!-- EMERGENCY SCREEN -->
+  <div class="gscreen" id="gs-emg">
+    <button class="g-back" onclick="goG('gs-land')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M15 18l-6-6 6-6"/></svg> <span>Natrag</span></button>
+    <div class="g-shero"><div class="g-shero-label">Irundo apartman</div><div class="g-shero-title" id="gl-emg-title">Emergency numbers</div></div>
+    <div class="g-body">
+      <div class="g-sec"><div class="g-sec-label" id="gl-emg-hr">Hrvatska — hitni pozivi</div><div class="g-emg-grid" id="ge-emg-main"></div></div>
+      <div class="g-sec" id="ge-emg-extra-w" style="display:none"><div class="g-sec-label" id="gl-emg-local">Lokalni kontakti</div><div id="ge-emg-extra"></div></div>
+    </div>
+  </div>
+
+  <!-- RECS SCREEN -->
+  <div class="gscreen" id="gs-recs">
+    <button class="g-back" onclick="goG('gs-land')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M15 18l-6-6 6-6"/></svg> <span>Natrag</span></button>
+    <div class="g-shero"><div class="g-shero-label">Irundo apartman</div><div class="g-shero-title" id="gl-recs-title">Recommendations</div></div>
+    <div class="g-body"><div class="g-sec"><div class="g-card"><div class="g-val-light" style="white-space:pre-line" id="ge-recs">Dodajte preporuke u formi (Additional information).</div></div></div></div>
+  </div>
+
+  <div class="fbar"><button class="btn-o" onclick="swMain('form', document.querySelectorAll('.main-tab')[0])">← Natrag na formu</button></div>
+</div>
+
+</div><!-- /card -->
+
+<script>
+/* ═══ ENTRY BUILDER ═══ */
+let points=[], dragSrc=null;
+const typeConfig={
+  keybox:{label:'Keybox',badge:'ep-type-keybox',gBadge:'background:#fef3c7;color:#92400e',hasCode:true},
+  keypad:{label:'Keypad',badge:'ep-type-keypad',gBadge:'background:#dbeafe;color:#1e40af',hasCode:true},
+  touchscreen:{label:'Touchscreen',badge:'ep-type-touchscreen',gBadge:'background:#d1fae5;color:#065f46',hasCode:true},
+  remote:{label:'Remote',badge:'ep-type-remote',gBadge:'background:#ede9fe;color:#5b21b6',hasCode:false},
+  manual:{label:'Ručno',badge:'ep-type-manual',gBadge:'background:#f3f4f6;color:#374151',hasCode:false},
+  none:{label:'—',badge:'ep-type-none',gBadge:'background:#f3f4f6;color:#9ca3af',hasCode:false},
+};
+const typeIcons={
+  keybox:'<rect x="5" y="11" width="14" height="10" rx="1"/><path d="M8 11V7a4 4 0 018 0v4"/><circle cx="12" cy="16" r="1.5" fill="currentColor" stroke="none"/>',
+  keypad:'<rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="9" cy="8" r="1"/><circle cx="12" cy="8" r="1"/><circle cx="15" cy="8" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="16" r="1"/><circle cx="12" cy="16" r="1"/><circle cx="15" cy="16" r="1"/>',
+  touchscreen:'<rect x="5" y="2" width="14" height="20" rx="2"/><line x1="9" y1="7" x2="15" y2="7"/><line x1="9" y1="10" x2="15" y2="10"/><line x1="9" y1="13" x2="15" y2="13"/><circle cx="12" cy="18" r="1"/>',
+  remote:'<rect x="6" y="2" width="12" height="20" rx="3"/><circle cx="12" cy="8" r="2"/><line x1="9" y1="14" x2="15" y2="14"/><line x1="9" y1="17" x2="15" y2="17"/>',
+  manual:'<path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+  none:'<circle cx="12" cy="12" r="9"/><line x1="9" y1="12" x2="15" y2="12"/>',
+};
+const defSteps={
+  keybox:['Pronađite keybox na navedenoj lokaciji','Pritisnite crni gumb 2 sekunde dok ne zasvijetli','Unesite kod koji ste dobili WhatsAppom','Pritisnite gumb ponovo i otvorite keybox','Unutra su ključevi'],
+  keypad:['Dotaknite tipkovnicu da se aktivira','Unesite kod koji ste dobili WhatsAppom','Pritisnite # za potvrdu — vrata se otključavaju'],
+  touchscreen:['Dodirnite zaslon za aktivaciju','Unesite kod koji ste dobili WhatsAppom','Pritisnite ✓ — zeleno svjetlo = otključano'],
+  remote:['Pritisnite gumb na daljinskom upravljaču','Pričekajte da se rampa / vrata otvore'],
+  manual:[''],none:[]
+};
+const defLoc={keybox:'Desno od ulaznih vrata, visina struka',keypad:'Na zidu desno od vrata, razina očiju',touchscreen:'Ugrađen u vrata s desne strane kvake',remote:'Daljinski je u ladici u dnevnom boravku',manual:'',none:''};
+
+function gid(){return 'ep_'+Date.now()+'_'+Math.random().toString(36).slice(2,5);}
+function addPoint(name,type){
+  const id=gid();
+  points.push({id,name,type,location:defLoc[type]||'',code:'',steps:[...(defSteps[type]||[])],imgData:null,note:''});
+  renderPoints();
+  setTimeout(()=>{const b=document.getElementById('epb-'+id);if(b){b.classList.add('open');document.getElementById('ept-'+id).classList.add('open');}},50);
+  updateEmpty();
+}
+function removePoint(id){points=points.filter(p=>p.id!==id);renderPoints();updateEmpty();}
+function updateEmpty(){document.getElementById('ep-empty').style.display=points.length?'none':'';}
+function syncPoint(id,field,val){const p=points.find(p=>p.id===id);if(p){p[field]=val;if(field==='name'||field==='type')renderPointHeader(id);}}
+function renderPointHeader(id){
+  const p=points.find(p=>p.id===id);if(!p)return;
+  const tc=typeConfig[p.type]||typeConfig.none;
+  const h=document.getElementById('eph-'+id);if(!h)return;
+  h.querySelector('.ep-title').textContent=p.name||'Bez naziva';
+  const b=h.querySelector('.ep-type-badge');b.textContent=tc.label;b.className='ep-type-badge '+tc.badge;
+}
+function changeType(id,type){
+  const p=points.find(p=>p.id===id);if(!p)return;
+  p.type=type;
+  if(!p.steps.some(s=>s.trim()))p.steps=[...(defSteps[type]||[])];
+  if(!p.location)p.location=defLoc[type]||'';
+  renderPoints();
+  setTimeout(()=>{const b=document.getElementById('epb-'+id);if(b){b.classList.add('open');document.getElementById('ept-'+id).classList.add('open');}},30);
+}
+function addStep(id){const p=points.find(p=>p.id===id);if(!p)return;p.steps.push('');renderPointBody(id);}
+function delStep(id,idx){const p=points.find(p=>p.id===id);if(!p||p.steps.length<=1)return;p.steps.splice(idx,1);renderPointBody(id);}
+function syncStep(id,idx,val){const p=points.find(p=>p.id===id);if(p)p.steps[idx]=val;}
+function handlePointImg(e,id){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>{const p=points.find(p=>p.id===id);if(p)p.imgData=ev.target.result;const s=document.getElementById('imgs-'+id);if(s){s.classList.add('has');let img=s.querySelector('img');if(!img){img=document.createElement('img');s.prepend(img);}img.src=ev.target.result;s.querySelector('.img-slot-s-ov').classList.add('active');}};r.readAsDataURL(f);}
+function removePointImg(e,id){e.stopPropagation();const p=points.find(p=>p.id===id);if(p)p.imgData=null;const s=document.getElementById('imgs-'+id);if(s){s.classList.remove('has');const img=s.querySelector('img');if(img)img.remove();s.querySelector('.img-slot-s-ov').classList.remove('active');s.querySelector('input[type=file]').value='';}}
+
+function renderPointBody(id){
+  const p=points.find(p=>p.id===id);if(!p)return;
+  const tc=typeConfig[p.type]||typeConfig.none;
+  const bd=document.getElementById('epb-'+id);if(!bd)return;
+  const stepsHtml=p.steps.map((s,i)=>`<div class="sr"><div class="sn">${i+1}</div><input class="si" type="text" value="${s.replace(/"/g,'&quot;')}" placeholder="Unesite korak..." oninput="syncStep('${id}',${i},this.value)"><button class="sd" onclick="delStep('${id}',${i})">×</button></div>`).join('');
+  bd.innerHTML=`
+    <div class="ff"><label class="fl">Naziv točke</label><input type="text" value="${(p.name||'').replace(/"/g,'&quot;')}" placeholder="npr. Ulaz u zgradu" oninput="syncPoint('${id}','name',this.value)"></div>
+    <div class="ff"><label class="fl">Tip uređaja</label><div class="type-grid">${['keybox','keypad','touchscreen','remote','manual'].map(t=>`<div class="type-opt ${p.type===t?'sel':''}" onclick="changeType('${id}','${t}')"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.5">${typeIcons[typeConfig[t]?t:'none']}</svg><div class="type-opt-label">${typeConfig[t].label}</div></div>`).join('')}</div></div>
+    <div class="ff"><label class="fl">Lokacija / gdje se nalazi</label><input type="text" value="${(p.location||'').replace(/"/g,'&quot;')}" placeholder="npr. Desno od ulaznih vrata" oninput="syncPoint('${id}','location',this.value)"></div>
+    ${tc.hasCode?`<div class="ff"><label class="fl">Interna šifra (ne prikazuje se gostima)</label><input type="text" value="${(p.code||'').replace(/"/g,'&quot;')}" placeholder="npr. 4821" maxlength="12" oninput="syncPoint('${id}','code',this.value)"><div class="hint">Šalje se WhatsAppom — gostima se nikad ne prikazuje.</div></div>`:''}
+    <div class="ff"><label class="fl">Koraci</label><div class="se" id="se-${id}">${stepsHtml}</div><button class="as" onclick="addStep('${id}')">+ Dodaj korak</button></div>
+    <div class="ff"><label class="fl">Fotografija (opcionalno)</label>
+      <div class="img-slot-s ${p.imgData?'has':''}" id="imgs-${id}" onclick="document.getElementById('imgf-${id}').click()">
+        <input type="file" id="imgf-${id}" accept="image/*" onchange="handlePointImg(event,'${id}')">
+        ${p.imgData?`<img src="${p.imgData}">`:''}
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.4"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        <div class="img-slot-s-lbl">Kliknite za upload fotografije</div>
+        <div class="img-slot-s-ov ${p.imgData?'active':''}"><button onclick="removePointImg(event,'${id}')">Ukloni</button></div>
+      </div>
+    </div>
+    <div class="ff"><label class="fl">Napomena (opcionalno)</label><textarea placeholder="npr. Ako vrata ne reagiraju, pričekajte 5 sekundi." oninput="syncPoint('${id}','note',this.value)">${p.note||''}</textarea></div>
+  `;
+}
+
+function renderPoints(){
+  const list=document.getElementById('entry-points-list');list.innerHTML='';
+  points.forEach((p,idx)=>{
+    const tc=typeConfig[p.type]||typeConfig.none;
+    const wrap=document.createElement('div');
+    wrap.className='entry-point';wrap.draggable=true;wrap.dataset.id=p.id;
+    wrap.innerHTML=`
+      <div class="ep-header" id="eph-${p.id}">
+        <div class="ep-drag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="5" r="1" fill="currentColor"/><circle cx="15" cy="5" r="1" fill="currentColor"/><circle cx="9" cy="12" r="1" fill="currentColor"/><circle cx="15" cy="12" r="1" fill="currentColor"/><circle cx="9" cy="19" r="1" fill="currentColor"/><circle cx="15" cy="19" r="1" fill="currentColor"/></svg></div>
+        <div class="ep-num">${idx+1}</div>
+        <div class="ep-title-wrap"><div class="ep-title">${p.name||'Bez naziva'}</div><div class="ep-subtitle">${p.location?p.location.slice(0,42)+(p.location.length>42?'…':''):''}</div></div>
+        <span class="ep-type-badge ${tc.badge}">${tc.label}</span>
+        <button class="ep-toggle" id="ept-${p.id}" onclick="toggleEP('${p.id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15"><path d="M19 9l-7 7-7-7"/></svg></button>
+        <button class="ep-del" onclick="removePoint('${p.id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+      </div>
+      <div class="ep-body" id="epb-${p.id}"></div>`;
+    if(idx<points.length-1){const c=document.createElement('div');c.className='ep-connector';c.innerHTML='<div class="ep-connector-line"></div><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M19 9l-7 7-7-7"/></svg><div class="ep-connector-line"></div>';wrap.appendChild(c);}
+    wrap.addEventListener('dragstart',e=>{dragSrc=wrap;wrap.classList.add('dragging');e.dataTransfer.effectAllowed='move';});
+    wrap.addEventListener('dragend',()=>{wrap.classList.remove('dragging');document.querySelectorAll('.entry-point').forEach(el=>el.classList.remove('drag-over'));});
+    wrap.addEventListener('dragover',e=>{e.preventDefault();wrap.classList.add('drag-over');});
+    wrap.addEventListener('dragleave',()=>wrap.classList.remove('drag-over'));
+    wrap.addEventListener('drop',e=>{e.preventDefault();wrap.classList.remove('drag-over');if(dragSrc===wrap)return;const fi=points.findIndex(p=>p.id===dragSrc.dataset.id),ti=points.findIndex(p=>p.id===wrap.dataset.id);if(fi<0||ti<0)return;const[m]=points.splice(fi,1);points.splice(ti,0,m);renderPoints();});
+    list.appendChild(wrap);
+    renderPointBody(p.id);
+  });
+  updateEmpty();
+}
+function toggleEP(id){const b=document.getElementById('epb-'+id);const btn=document.getElementById('ept-'+id);b.classList.toggle('open');btn.classList.toggle('open');}
+
+/* ═══ GUIDE ═══ */
+function togEd(hd){const b=hd.nextElementSibling;hd.classList.toggle('open');b.classList.toggle('open');}
+function delPR(btn){btn.closest('tr').remove();}
+function addPR(){const t=document.getElementById('price-tbody');const r=document.createElement('tr');r.innerHTML=`<td><input type="text" placeholder="Usluga"></td><td><input type="text" placeholder="Cijena"></td><td><button class="del-row-btn" onclick="delPR(this)">×</button></td>`;t.appendChild(r);}
+function addEmg(){const c=document.getElementById('emg-extra');const r=document.createElement('div');r.className='fr ff';r.innerHTML=`<input type="text" class="emg-s" placeholder="Naziv"><input type="text" class="emg-n" placeholder="Broj">`;c.appendChild(r);}
+
+/* ═══ NAV ═══ */
+function swMain(tab,btn){
+  document.querySelectorAll('.main-tab').forEach(b=>b.classList.remove('on'));btn.classList.add('on');
+  document.querySelectorAll('.main-pnl').forEach(p=>p.classList.remove('on'));document.getElementById('main-'+tab).classList.add('on');
+  document.getElementById('form-fbar').style.display=tab==='form'?'':'none';
+  if(tab==='preview')buildPreview();
+}
+function swSec(id,btn){
+  document.querySelectorAll('.sec-btn').forEach(b=>b.classList.remove('on'));btn.classList.add('on');
+  document.querySelectorAll('.sec').forEach(s=>s.classList.remove('on'));document.getElementById(id).classList.add('on');
+}
+function goG(id){document.querySelectorAll('.gscreen').forEach(s=>s.classList.remove('on'));document.getElementById(id).classList.add('on');}
+function showGuideAcc(key){goG('gs-guide');setTimeout(()=>{const accs=document.querySelectorAll('#g-guide-accs .g-acc');if(accs[0]){const hd=accs[0].querySelector('.g-acc-hd');const bd=accs[0].querySelector('.g-acc-body');hd.classList.add('open');bd.classList.add('open');}},100);}
+
+/* ═══ LANG ═══ */
+let lang='hr';
+const i18n={
+  hr:{'your-apt':'Vaš apartman','must':'Brzo do:','gc-entry':'🔑 Ulaz','gc-cio':'🕒 Check-in/out','gc-wifi':'📶 WiFi','gc-emg':'🚨 Hitni br.','gm-entry':'Upute za ulazak','gm-entry-d':'Korak po korak od ulice do apartmana','gm-guide':'Vodič kroz apartman','gm-guide-d':'TV, klima, kuhinja, kućni red, cjenik','gm-emg':'Hitni brojevi','gm-emg-d':'Hitni pozivi i lokalni kontakti','gm-recs':'Preporuke','gm-recs-d':'Transport, restorani, must see','back':'Natrag','entry-title':'Upute za ulazak','address':'Adresa','location':'Lokacija','open-maps':'Otvori u Google Mapsu','access':'Napomena o pristupu','entry-steps':'Ulaz korak po korak','network':'Naziv mreže','password':'Lozinka','cio':'Check-in & Check-out','checkin':'Dolazak od','checkout':'Odlazak do','guide-title':'Vodič kroz apartman','contact':'Kontakt','emg-title':'Hitni brojevi','emg-hr':'Hrvatska — hitni pozivi','emg-local':'Lokalni kontakti','recs-title':'Preporuke','nav-entry':'← Upute za ulazak','nav-recs':'Preporuke →','acc-parking':'Apartment & parking information','acc-cio':'Check-in & Check-out','acc-wifi':'Wi-Fi informacije','acc-tv':'TV upute','acc-hw':'Topla voda','acc-hvac':'Grijanje i hlađenje','acc-stove':'Upute za štednjak','acc-micro':'Upute za mikrovalnu','acc-rules':'Kućni red','acc-clean':'Čišćenje i zamjena ručnika','acc-price':'Cjenik','acc-addl':'Dodatne informacije','heating':'Grijanje','cooling':'Hlađenje (klima)','open-manual':'Otvori priručnik →'},
+  en:{'your-apt':'Your apartment','must':'Quick access:','gc-entry':'🔑 Entry','gc-cio':'🕒 Check-in/out','gc-wifi':'📶 WiFi','gc-emg':'🚨 Emergency','gm-entry':'How to enter the apartment?','gm-entry-d':'Step by step from street to apartment','gm-guide':'Apartment guide','gm-guide-d':'TV, A/C, kitchen, house rules, price list','gm-emg':'Emergency numbers','gm-emg-d':'Emergency calls and local contacts','gm-recs':'Recommendations','gm-recs-d':'Transport, restaurants, must see','back':'Back','entry-title':'How to enter the apartment?','address':'Address','location':'Location','open-maps':'Open in Google Maps','access':'Access note','entry-steps':'Entry — step by step','network':'Network name','password':'Password','cio':'Check-in & Check-out','checkin':'Check-in from','checkout':'Check-out by','guide-title':'Apartment guide','contact':'Contact','emg-title':'Emergency numbers','emg-hr':'Croatia — emergency calls','emg-local':'Local contacts','recs-title':'Recommendations','nav-entry':'← Entry instructions','nav-recs':'Recommendations →','acc-parking':'Apartment & parking information','acc-cio':'Check-in & Check-out','acc-wifi':'Wi-Fi information','acc-tv':'TV instructions','acc-hw':'Hot water','acc-hvac':'Heating & cooling','acc-stove':'Stovetop instructions','acc-micro':'Microwave oven instructions','acc-rules':'House rules','acc-clean':'Cleaning & towel changing','acc-price':'Price list','acc-addl':'Additional information','heating':'Heating','cooling':'Cooling (A/C)','open-manual':'Open manual →'}
+};
+function t(k){return(i18n[lang]||i18n.en)[k]||k;}
+function setLang(l,btn){lang=l;document.querySelectorAll('.g-lang-btn').forEach(b=>b.classList.remove('on'));btn.classList.add('on');buildPreview();}
+
+/* ═══ SLUG ═══ */
+function toSlug(s){return s.toLowerCase().replace(/[čć]/g,'c').replace(/[šđ]/g,'s').replace(/ž/g,'z').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');}
+function syncSlug(){document.getElementById('slug-out').textContent=toSlug(document.getElementById('f-name').value)||'—';}
+function v(id){return(document.getElementById(id)||{}).value||'';}
+function textToList(txt){if(!txt)return'';return'<ul class="g-rule-list">'+txt.split('\n').filter(l=>l.trim()).map(l=>`<li class="g-rule"><span class="g-rule-dot"></span>${l}</li>`).join('')+'</ul>';}
+function textToOl(txt){if(!txt)return'';return'<ol>'+txt.split('\n').filter(l=>l.trim()).map(l=>`<li>${l}</li>`).join('')+'</ol>';}
+function textToP(txt){if(!txt)return'';return txt.split('\n').filter(l=>l.trim()).map(l=>`<p>${l}</p>`).join('');}
+
+/* ═══ BUILD PREVIEW ═══ */
+function buildPreview(){
+  // Landing
+  document.getElementById('g-tit').textContent=v('f-name')||'—';
+  document.getElementById('g-sub').textContent=v('f-type')?`${v('f-type')} · ${v('f-addr')}`:v('f-addr');
+  // Translate
+  const tIds=['your-apt','must','back','entry-title','address','location','open-maps','access','entry-steps','network','password','cio','checkin','checkout','guide-title','contact','emg-title','emg-hr','emg-local','recs-title','nav-entry','nav-recs'];
+  tIds.forEach(k=>{const el=document.getElementById('gl-'+k);if(el)el.textContent=t(k);});
+  ['entry','cio','wifi','emg'].forEach(k=>{const el=document.getElementById('gc-'+k);if(el)el.textContent=t('gc-'+k);});
+  ['entry','guide','emg','recs'].forEach(k=>{const n=document.getElementById('gm-'+k);const d=document.getElementById('gm-'+k+'-d');if(n)n.textContent=t('gm-'+k);if(d)d.textContent=t('gm-'+k+'-d');});
+
+  // Address
+  document.getElementById('ge-addr').textContent=v('f-addr')||'—';
+  const maps=v('f-maps');const mw=document.getElementById('ge-maps-wrap');
+  if(maps){document.getElementById('ge-maps-link').href=maps;mw.style.display='';}else mw.style.display='none';
+
+  // Entry points
+  const gePts=document.getElementById('ge-points');const geNo=document.getElementById('ge-no-points');
+  if(points.length){
+    geNo.style.display='none';
+    gePts.innerHTML=points.map((p,idx)=>{
+      const tc=typeConfig[p.type]||typeConfig.none;
+      const steps=p.steps.filter(s=>s.trim());
+      return `
+        <div class="g-point">
+          <div class="g-point-hd">
+            <div class="g-point-num">${idx+1}</div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <span class="g-point-name">${p.name||'—'}</span>
+              ${p.type!=='none'?`<span class="g-point-badge" style="${tc.gBadge}">${tc.label}</span>`:''}
+            </div>
+          </div>
+          <div class="g-point-body">
+            ${p.imgData?`<img class="g-point-img" src="${p.imgData}">`:`<div class="g-point-img-ph">${p.name} — fotografija</div>`}
+            <div class="g-point-info">
+              ${p.location?`<div class="g-point-loc"><svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>${p.location}</div>`:''}
+              ${steps.length?`<ul class="g-steps">${steps.map((s,i)=>`<li class="g-step"><span class="g-step-n">${i+1}</span><span class="g-step-t">${s}</span></li>`).join('')}</ul>`:'<p style="font-size:13px;color:var(--muted);font-style:italic">Nema koraka.</p>'}
+              ${tc.hasCode?`<div class="g-code-note"><svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.89 9.11a19.79 19.79 0 01-3.07-8.67A2 2 0 012.81 0h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L6.91 7.91a16 16 0 006.18 6.18l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg>${lang==='hr'?'Šifra za ovu točku bit će poslana WhatsAppom na dan dolaska u 15:00h.':'The code for this entry point will be sent via WhatsApp on the day of arrival at 3:00 PM.'}</div>`:''}
+              ${p.note?`<p style="font-size:12px;color:var(--muted);margin-top:8px;font-style:italic">${p.note}</p>`:''}
+            </div>
+          </div>
+          ${idx<points.length-1?'<div class="g-connector"><div class="g-connector-line"></div><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M19 9l-7 7-7-7"/></svg><div class="g-connector-line"></div></div>':''}
+        </div>`;
+    }).join('');
+  }else{geNo.style.display='';gePts.innerHTML='';}
+
+  // WiFi
+  document.getElementById('ge-wn').textContent=v('f-wn')||'—';
+  document.getElementById('ge-wp').textContent=v('f-wp')||'—';
+  const wn=v('f-wnote');const wnw=document.getElementById('ge-wnote-w');
+  if(wn){document.getElementById('ge-wnote').textContent=wn;wnw.style.display='';}else wnw.style.display='none';
+
+  // Check-in/out
+  document.getElementById('gg-cin').textContent=v('f-cin')+' – '+v('f-cin2');
+  document.getElementById('gg-cout').textContent=(lang==='hr'?'do ':'by ')+v('f-cout');
+  const cioTxt=[v('g-cio-out'),v('g-cio-trash'),v('g-cio-other')].filter(Boolean).join('\n\n');
+  const ciow=document.getElementById('gg-cio-wrap');
+  if(cioTxt){document.getElementById('gg-cio-txt').textContent=cioTxt;ciow.style.display='';}else ciow.style.display='none';
+
+  // Guide accordions
+  const guideAccs=[
+    {key:'parking',icon:'home',title:t('acc-parking'),html:`<div class="g-info-grid"><div class="g-info-card"><div class="g-info-label">${lang==='hr'?'Adresa':'Address'}</div><div class="g-info-val">${v('f-addr')}</div></div><div class="g-info-card"><div class="g-info-label">${lang==='hr'?'Interfon':'Intercom'}</div><div class="g-info-val">${v('f-intercom')}</div></div><div class="g-info-card"><div class="g-info-label">${lang==='hr'?'Tip':'Type'}</div><div class="g-info-val">${v('f-type')}</div></div><div class="g-info-card"><div class="g-info-label">${lang==='hr'?'Kapacitet':'Capacity'}</div><div class="g-info-val">${v('f-cap')} ${lang==='hr'?'osoba':'guests'}</div></div></div>${v('g-parking')?`<p><strong>${lang==='hr'?'Parking:':'Parking:'}</strong> ${v('g-parking')}</p>`:''}${v('g-apt-extra')?`<p style="margin-top:8px">${v('g-apt-extra')}</p>`:''}`},
+    {key:'cio',icon:'clock',title:t('acc-cio'),html:`<div class="g-info-grid"><div class="g-info-card"><div class="g-info-label">${t('checkin')}</div><div class="g-info-val">${v('f-cin')}h</div></div><div class="g-info-card"><div class="g-info-label">${t('checkout')}</div><div class="g-info-val">${v('f-cout')}h</div></div></div>${textToP([v('g-cio-out'),v('g-cio-trash'),v('g-cio-other')].filter(Boolean).join('\n'))}`},
+    {key:'wifi',icon:'wifi',title:t('acc-wifi'),html:`<div class="g-wifi-card"><div class="g-wifi-label">${t('network')}</div><div class="g-wifi-val">${v('f-wn')||'—'}</div></div><div class="g-wifi-card" style="margin-top:6px"><div class="g-wifi-label">${t('password')}</div><div class="g-wifi-val">${v('f-wp')||'—'}</div></div>${v('g-wifi-note')?`<div style="margin-top:12px">${textToP(v('g-wifi-note'))}</div>`:''}`},
+    {key:'tv',icon:'tv',title:t('acc-tv'),html:textToOl(v('g-tv'))+(v('g-tv-link')?`<p style="margin-top:10px"><a href="${v('g-tv-link')}" target="_blank">${t('open-manual')}</a></p>`:'')},
+    {key:'hw',icon:'droplet',title:t('acc-hw'),html:textToList(v('g-hw'))},
+    {key:'hvac',icon:'wind',title:t('acc-hvac'),html:`${v('g-heat')?`<p><strong>${t('heating')}:</strong> ${v('g-heat')}</p>`:''}${v('g-cool')?`<p style="margin-top:8px"><strong>${t('cooling')}:</strong> ${v('g-cool')}</p>`:''}`},
+    {key:'stove',icon:'stove',title:t('acc-stove'),html:textToOl(v('g-stove'))+(v('g-stove-link')?`<p style="margin-top:10px"><a href="${v('g-stove-link')}" target="_blank">${t('open-manual')}</a></p>`:'')},
+    {key:'micro',icon:'micro',title:t('acc-micro'),html:textToP(v('g-micro'))+(v('g-micro-link')?`<p style="margin-top:10px"><a href="${v('g-micro-link')}" target="_blank">${t('open-manual')}</a></p>`:'')},
+    {key:'rules',icon:'rules',title:t('acc-rules'),html:(v('g-rules-intro')?`<p style="margin-bottom:12px">${v('g-rules-intro')}</p>`:'')+textToList(v('g-rules'))+(v('g-rules-highlight')?`<div class="g-highlight">${v('g-rules-highlight')}</div>`:'')},
+    {key:'clean',icon:'clean',title:t('acc-clean'),html:textToList(v('g-clean'))},
+    {key:'price',icon:'price',title:t('acc-price'),html:(()=>{const rows=Array.from(document.querySelectorAll('#price-tbody tr'));const pr=rows.map(tr=>{const ins=tr.querySelectorAll('input');return{item:ins[0]?.value.trim()||'',price:ins[1]?.value.trim()||''};}).filter(r=>r.item||r.price);return(pr.length?`<table class="g-price-table">${pr.map(r=>`<tr><td>${r.item}</td><td>${r.price}</td></tr>`).join('')}</table>`:'')+( v('g-price-note')?`<p style="margin-top:12px;font-size:12px;color:var(--muted)">${v('g-price-note')}</p>`:'');})()},
+    {key:'addl',icon:'info',title:t('acc-addl'),html:textToP(v('g-addl'))},
+  ];
+  const icons2={home:'<path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>',clock:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',wifi:'<path d="M5 12.55a11 11 0 0114.08 0M1.42 9a16 16 0 0121.16 0M8.53 16.11a6 6 0 016.95 0M12 20h.01"/>',tv:'<rect x="2" y="7" width="20" height="15" rx="2"/><path d="M17 2l-5 5-5-5"/>',droplet:'<path d="M12 2.69l5.66 5.66a8 8 0 11-11.31 0z"/>',wind:'<path d="M9.59 4.59A2 2 0 1111 8H2m10.59 11.41A2 2 0 1014 16H2m15.73-8.27A2.5 2.5 0 1119.5 12H2"/>',stove:'<rect x="2" y="4" width="20" height="16" rx="2"/><circle cx="8" cy="10" r="2"/><circle cx="16" cy="10" r="2"/><path d="M6 16h12"/>',micro:'<rect x="2" y="5" width="20" height="14" rx="2"/><rect x="14" y="8" width="5" height="8" rx="1"/>',rules:'<path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>',clean:'<path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><path d="M9 22V12h6v10"/>',price:'<line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/>',info:'<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>'};
+  document.getElementById('g-guide-accs').innerHTML=guideAccs.map(a=>`<div class="g-acc"><div class="g-acc-hd" onclick="togGA(this)"><div class="g-acc-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#365E78" stroke-width="1.8">${icons2[a.icon]||''}</svg></div><span class="g-acc-title">${a.title}</span><svg class="g-acc-chev" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke-width="1.5"><path d="M19 9l-7 7-7-7"/></svg></div><div class="g-acc-body">${a.html||`<span style="color:var(--muted);font-style:italic">${lang==='hr'?'Nema sadržaja.':'No content.'}</span>`}</div></div>`).join('');
+
+  // Contact
+  document.getElementById('gg-cn').textContent=v('f-cn')||'Irundo tim';
+  document.getElementById('gg-ch').textContent=`Irundo · ${lang==='hr'?'Dostupni':'Available'} ${v('f-ch')||'09:00–21:00'}`;
+  document.getElementById('gg-cp').textContent=v('f-cp')||'—';
+  const note=v('f-note');const nw=document.getElementById('gg-note');if(note){nw.textContent=note;nw.style.display='';}else nw.style.display='none';
+
+  // Emergency
+  const emgMain=[{s:lang==='hr'?'Hitna pomoć':'Emergency',n:v('emg-hitna')||'112'},{s:lang==='hr'?'Policija':'Police',n:v('emg-pol')||'192'},{s:lang==='hr'?'Vatrogasci':'Fire dept.',n:v('emg-vat')||'193'},{s:lang==='hr'?'Sanitetski prijevoz':'Ambulance',n:v('emg-san')||'194'}];
+  document.getElementById('ge-emg-main').innerHTML=emgMain.map(e=>`<div class="g-emg-card"><div class="g-emg-service">${e.s}</div><div class="g-emg-number">${e.n}</div></div>`).join('');
+  const srvs=Array.from(document.querySelectorAll('.emg-s')),nums=Array.from(document.querySelectorAll('.emg-n'));
+  const extras=srvs.map((el,i)=>({s:el.value.trim(),n:nums[i].value.trim()})).filter(r=>r.s||r.n);
+  const ew=document.getElementById('ge-emg-extra-w');
+  if(extras.length){ew.style.display='';document.getElementById('ge-emg-extra').innerHTML=extras.map(e=>`<div class="g-card" style="margin-bottom:8px"><div class="g-emg-service">${e.s||'—'}</div><div class="g-emg-number" style="font-size:15px">${e.n||'—'}</div></div>`).join('');}else ew.style.display='none';
+
+  // Nav buttons
+  const nb1=document.getElementById('gl-nav-entry');const nb2=document.getElementById('gl-nav-recs');
+  if(nb1)nb1.textContent=t('nav-entry');if(nb2)nb2.textContent=t('nav-recs');
+
+  // Recs
+  document.getElementById('ge-recs').textContent=v('g-addl')||'—';
+}
+function togGA(hd){const b=hd.nextElementSibling;hd.classList.toggle('open');b.classList.toggle('open');}
+
+// Init
+addPoint('Ulaz u zgradu','keybox');
+addPoint('Vrata apartmana','keypad');
+updateEmpty();
+document.getElementById('form-fbar').style.display='';
+</script>
+</body>
+</html>
